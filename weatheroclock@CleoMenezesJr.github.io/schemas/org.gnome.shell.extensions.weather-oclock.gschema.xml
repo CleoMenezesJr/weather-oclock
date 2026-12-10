@@ -2,6 +2,9 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.weather-oclock"
     path="/org/gnome/shell/extensions/weather-oclock/">
+    <key name="show-description" type="b">
+      <default>true</default>
+    </key>
     <key name="weather-after-clock" type="b">
       <default>false</default>
     </key>

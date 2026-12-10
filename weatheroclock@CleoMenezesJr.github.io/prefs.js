@@ -14,7 +14,7 @@ import { ExtensionPreferences } from "resource:///org/gnome/Shell/Extensions/js/
 export default class WeatherOClockPreferences extends ExtensionPreferences {
   fillPreferencesWindow(window) {
     window._settings = this.getSettings();
-    window.set_default_size(360, 200);
+    window.set_default_size(360, 260);
 
     const builder = new Gtk.Builder();
     builder.add_from_file(`${this.path}/prefs.ui`);
@@ -24,6 +24,15 @@ export default class WeatherOClockPreferences extends ExtensionPreferences {
     window._settings.bind(
       "weather-after-clock",
       weatherAfterClock,
+      "active",
+      Gio.SettingsBindFlags.DEFAULT,
+    );
+
+    const showDescription = builder.get_object("ShowDescription");
+    showDescription.set_active(window._settings.get_boolean("show-description"));
+    window._settings.bind(
+      "show-description",
+      showDescription,
       "active",
       Gio.SettingsBindFlags.DEFAULT,
     );
