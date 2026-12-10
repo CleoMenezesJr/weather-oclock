@@ -53,7 +53,11 @@ export default class WeatherOClock extends Extension {
     const weather = dateMenu._weatherItem._weatherClient;
     this._originalClockDisplay = dateMenu._clockDisplay;
     this._settings = this.getSettings();
-    this._panelWeather = new WeatherOClockPanelWeather(weather, this._originalClockDisplay);
+    this._panelWeather = new WeatherOClockPanelWeather(
+      weather,
+      this._originalClockDisplay,
+      this._settings,
+    );
 
     this._topBox = new St.BoxLayout({ style_class: "clock" });
 
@@ -126,7 +130,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
     GTypeName: "WeatherOClockPanelWeather",
   },
   class WeatherOClockPanelWeather extends St.BoxLayout {
-    _init(weather, clockDisplay) {
+    _init(weather, clockDisplay, settings) {
       super._init({
         visible: false,
         y_align: Clutter.ActorAlign.CENTER,
@@ -134,6 +138,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
 
       this._weather = weather;
       this._clockDisplay = clockDisplay;
+      this._settings = settings;
       this._signals = [];
       this._descriptionTimer = null;
       this._retryTimer = null;
@@ -172,6 +177,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
 
       this._pushSignal(this._weather, "changed", this._onWeatherInfoUpdate.bind(this));
       this._pushSignal(this._monitor, "notify::connectivity", this._onConnectivityChanged.bind(this));
+      this._pushSignal(this._settings, "changed::show-description", this._onShowDescriptionChanged.bind(this));
 
       this._evaluateInitialState();
     }
@@ -188,6 +194,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
       this._signals = null;
       this._weather = null;
       this._monitor = null;
+      this._settings = null;
       this._clockDisplay = null;
       super.destroy();
     }
@@ -441,7 +448,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
         else if (condOk && condPhenom !== GWeather.ConditionPhenomenon.INVALID && condPhenom !== GWeather.ConditionPhenomenon.NONE)
           description = weather.info.get_conditions();
 
-        const onShown = description ? () => {
+        const onShown = description && this._settings.get_boolean("show-description") ? () => {
           if (!this._weather) return;
           if (this._descriptionTimer) {
             GLib.source_remove(this._descriptionTimer);
@@ -468,6 +475,16 @@ const WeatherOClockPanelWeather = GObject.registerClass(
       } else {
         this._setState(STATES.STALE);
       }
+    }
+
+    _onShowDescriptionChanged() {
+      if (this._settings.get_boolean("show-description")) return;
+
+      this._cancelDescriptionTimer();
+      this._currentDescription = null;
+
+      if (this._showingDescription)
+        this._hideDescription();
     }
 
     _cancelDescriptionTimer() {
@@ -509,6 +526,7 @@ const WeatherOClockPanelWeather = GObject.registerClass(
     }
 
     _showDescription(text) {
+      if (!this._settings.get_boolean("show-description")) return;
       if (!text || text === "-" || text === this._currentDescription) return;
       this._currentDescription = text;
 
