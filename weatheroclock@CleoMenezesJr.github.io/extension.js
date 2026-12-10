@@ -418,6 +418,10 @@ const WeatherOClockPanelWeather = GObject.registerClass(
       this._onAvailableChanged();
       if (this._state === STATES.UNAVAILABLE) return;
 
+      if (this._state === STATES.OFFLINE &&
+          this._monitor.connectivity === Gio.NetworkConnectivity.LOCAL)
+        return;
+
       if (weather.loading) {
         if (this._state !== STATES.SHOWING)
           this._setState(STATES.LOADING);
@@ -557,8 +561,13 @@ const WeatherOClockPanelWeather = GObject.registerClass(
         600,
         () => {
           if (!this._weather) return GLib.SOURCE_REMOVE;
-          if (this._monitor.connectivity === Gio.NetworkConnectivity.LOCAL)
-            return GLib.SOURCE_CONTINUE;
+
+          if (this._monitor.connectivity === Gio.NetworkConnectivity.LOCAL) {
+            this._longTermUpdateTimer = null;
+            this._setState(STATES.OFFLINE);
+            return GLib.SOURCE_REMOVE;
+          }
+
           this._weather.update();
           return GLib.SOURCE_CONTINUE;
         },
